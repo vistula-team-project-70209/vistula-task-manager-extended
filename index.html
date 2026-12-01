@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Extended Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+<main class="container">
+    <header>
+        <h1>Extended Task Manager</h1>
+        <p>Mustafa Asim Bal | Student ID: 70209</p>
+    </header>
+
+    <section>
+        <h2>Add Category</h2>
+        <form id="categoryForm">
+            <input id="categoryName" placeholder="Category name" required>
+            <button type="submit">Add Category</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Add Task</h2>
+        <form id="taskForm">
+            <input id="taskTitle" placeholder="Task title" required>
+            <textarea id="taskDescription" placeholder="Description"></textarea>
+            <label for="taskCategory">Category</label>
+            <select id="taskCategory" required></select>
+            <button type="submit">Add Task</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Filter Tasks</h2>
+        <select id="filterCategory">
+            <option value="">All Categories</option>
+        </select>
+        <select id="filterStatus">
+            <option value="">All Tasks</option>
+            <option value="true">Completed</option>
+            <option value="false">Incomplete</option>
+        </select>
+        <button id="refreshTasks">Refresh Tasks</button>
+    </section>
+
+    <section>
+        <h2>My Tasks</h2>
+        <p id="message" role="status"></p>
+        <div id="taskList"></div>
+    </section>
+
+    <nav>
+        <a href="statistics.html">Task Statistics</a>
+        |
+        <a href="info.json">Application Info</a>
+    </nav>
+</main>
+</body>
+</html>
