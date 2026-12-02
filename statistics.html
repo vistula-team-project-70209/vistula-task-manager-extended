@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Statistics</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1>Task Statistics</h1>
+      <div class="student-info">Student ID: <strong>78453</strong></div>
+    </header>
+
+    <nav class="navigation-bar" aria-label="Task manager navigation">
+      <a class="nav-link" href="index.html">Back to Task Manager</a>
+    </nav>
+
+    <main class="main-content">
+      <section class="card-section" aria-labelledby="summary-heading">
+        <div class="section-header">
+          <h2 id="summary-heading">Task Summary</h2>
+          <button class="btn btn-primary" id="refresh" type="button">Refresh Statistics</button>
+        </div>
+        <p id="status" role="status"></p>
+        <div id="results" hidden>
+          <dl>
+            <dt>Total tasks</dt><dd id="total"></dd>
+            <dt>Completed tasks</dt><dd id="completed"></dd>
+            <dt>Incomplete tasks</dt><dd id="incomplete"></dd>
+            <dt>Completion percentage</dt><dd id="percentage"></dd>
+          </dl>
+          <h2>Tasks per Category</h2>
+          <ul id="category-counts"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const refreshButton = document.getElementById('refresh');
+    const status = document.getElementById('status');
+    const results = document.getElementById('results');
+    const categoryCounts = document.getElementById('category-counts');
+
+    async function fetchRows(baseUrl, headers, table, columns) {
+      const url = new URL(baseUrl + '/rest/v1/' + table);
+      url.searchParams.set('select', columns);
+      url.searchParams.set('order', 'id.asc');
+      url.searchParams.set('limit', '500');
+
+      const rows = [];
+      while (true) {
+        url.searchParams.set('offset', String(rows.length));
+        const response = await fetch(url, { headers, cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error('Could not load ' + table + ' (HTTP ' + response.status + ').');
+        }
+        const page = await response.json();
+        if (page.length === 0) {
+          return rows;
+        }
+        rows.push(...page);
+      }
+    }
+
+    async function refreshStatistics() {
+      refreshButton.disabled = true;
+      results.hidden = true;
+      status.textContent = 'Loading statistics…';
+
+      try {
+        const response = await fetch('./config.json', { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error('Could not load config.json (HTTP ' + response.status + ').');
+        }
+        const { supabaseUrl, supabasePublishableKey } = await response.json();
+        if (!supabaseUrl || !supabasePublishableKey) {
+          throw new Error('Set the Supabase URL and public key in config.json.');
+        }
+
+        const baseUrl = supabaseUrl.replace(/\/+$/, '');
+        const headers = { apikey: supabasePublishableKey };
+        if (supabasePublishableKey.startsWith('eyJ')) {
+          headers.Authorization = 'Bearer ' + supabasePublishableKey;
+        }
+        const [categories, tasks] = await Promise.all([
+          fetchRows(baseUrl, headers, 'categories', 'id,name'),
+          fetchRows(baseUrl, headers, 'tasks', 'id,completed,category_id')
+        ]);
+
+        let completed = 0;
+        const counts = new Map();
+        for (const task of tasks) {
+          completed += Number(task.completed === true);
+          counts.set(task.category_id, (counts.get(task.category_id) ?? 0) + 1);
+        }
+        const total = tasks.length;
+        const percentage = total ? (completed / total) * 100 : 0;
+        document.getElementById('total').textContent = total;
+        document.getElementById('completed').textContent = completed;
+        document.getElementById('incomplete').textContent = total - completed;
+        document.getElementById('percentage').textContent = percentage.toFixed(1) + '%';
+
+        categoryCounts.replaceChildren();
+        for (const category of categories) {
+          const item = document.createElement('li');
+          item.textContent = category.name + ': ' + (counts.get(category.id) ?? 0);
+          categoryCounts.append(item);
+        }
+        if (categories.length === 0) {
+          const item = document.createElement('li');
+          item.textContent = 'No categories yet.';
+          categoryCounts.append(item);
+        }
+
+        results.hidden = false;
+        status.textContent = 'Statistics updated.';
+      } catch (error) {
+        status.textContent = 'Unable to load statistics. ' + error.message;
+      } finally {
+        refreshButton.disabled = false;
+      }
+    }
+
+    refreshButton.addEventListener('click', refreshStatistics);
+    refreshStatistics();
+  </script>
+</body>
+</html>
